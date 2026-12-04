@@ -932,7 +932,7 @@ const BUCKET='vehicle-photos';
 const PIN='1234';
 const LOCKED=['hist','set'];
 let UNLOCKED=false;          /* ບໍ່ຈື່ — ໂຫຼດໃໝ່ເທື່ອໃດ ລັອກຄືນທຸກເທື່ອ */
-const IDLE_MS=180000;        /* ບໍ່ແຕະ 3 ນາທີ → ລັອກເອງ */
+const IDLE_MS=0;             /* 0 = ບໍ່ລັອກເອງຕອນບໍ່ໄດ້ໃຊ້ງານ */
 let IDLE_T=null;
 
 const sb=window.supabase.createClient(SB_URL,SB_KEY);
@@ -945,6 +945,9 @@ const full=p=>V[p]?`${V[p].n} ${p}`:p;
 const vic=p=>svg(V[p]?V[p].ic:'car');
 let DRIVERS=[],DEPTS=[];
 const FTYPE={d:{n:'ກາຊວນ',s:'Diesel',c:'#c2870f'},r:{n:'ແອັດຊັງທຳມະດາ',s:'91',c:'#1f9d6d'},p:{n:'ແອັດຊັງພິເສດ',s:'95',c:'#cb4a44'}};
+/* ຖ້າບິນເກົ່າບໍ່ມີປະເພດນ້ຳມັນ ຢ່າໃຫ້ໜ້າຈໍລົ້ມ */
+const ftOf=k=>FTYPE[k]||{n:'ບໍ່ລະບຸປະເພດ',s:'',c:'#5e7187'};
+const itOf=k=>IT[k]||{n:'ລາຍການທີ່ຖືກລຶບ'};
 const CATS=[{n:'ປ່ຽນອາໄຫລ່',c:'#0f6cb4'},{n:'ບໍາລຸງຮັກສາ',c:'#1f9d6d'},{n:'ສ້ອມແປງທົ່ວໄປ',c:'#c2870f'}];
 const SHOPS=[{n:'ຮ້ານນອກ',c:'#c2870f'},{n:'ສູນ TOYOTA',c:'#cb4a44'}];
 
@@ -1314,11 +1317,7 @@ function lockAgain(quiet){
   if(cur&&LOCKED.includes(cur.id.slice(2)))go('home');
   if(!quiet)toast('ລັອກຄືນແລ້ວ','ok');
 }
-function resetIdle(){
-  clearTimeout(IDLE_T);
-  if(!UNLOCKED)return;
-  IDLE_T=setTimeout(()=>{lockAgain(true);toast('ລັອກອັດຕະໂນມັດ (ບໍ່ໄດ້ໃຊ້ງານ 3 ນາທີ)','ok')},IDLE_MS);
-}
+function resetIdle(){ clearTimeout(IDLE_T); }
 function go(id){
   const curEl=document.querySelector('.page.on');
   const curId=curEl?curEl.id.slice(2):null;
@@ -1432,11 +1431,11 @@ function renderHome(){
       <div class="lgr-n">${x.i?fN(x.i-x.o)+'<i>km</i>':'<i>ຍັງບໍ່ກັບ</i>'}</div></div>`;
     if(e.k==='fuel')return `<div class="lgr ev hrow" tabindex="0" data-k="fuel" data-id="${x.id}">${dd}
       <div class="lgr-m"><div class="lgr-t">ຕື່ມນ້ຳມັນ ${f1(x.lit)} ລິດ</div>
-      <div class="lgr-s">${x.p} ${FTYPE[x.ft].n}${x.drv?' '+x.drv:''}</div></div>
+      <div class="lgr-s">${x.p} ${ftOf(x.ft).n}${x.drv?' '+x.drv:''}</div></div>
       <div class="lgr-n">${fN(x.amt)}<i>ກີບ</i></div></div>`;
     return `<div class="lgr ev hrow" tabindex="0" data-k="maint" data-id="${x.id}">${dd}
       <div class="lgr-m"><div class="lgr-t">${x.dout?'ສ້ອມແປງສຳເລັດ':'ສົ່ງເຂົ້າແປງ'}</div>
-      <div class="lgr-s">${x.p} ${x.items.length?x.items.map(i=>IT[i]?IT[i].n:i).join(' '):x.note||'ລໍຖ້າກວດ'}</div></div>
+      <div class="lgr-s">${x.p} ${x.items.length?x.items.map(i=>itOf(i).n).join(' '):x.note||'ລໍຖ້າກວດ'}</div></div>
       <div class="lgr-n">${x.cost?fN(x.cost)+'<i>ກີບ</i>':'<i>ກຳລັງສ້ອມ</i>'}</div></div>`}).join('');
   wireRows('h-recent');
   $('h-recent').querySelectorAll('.hrow').forEach(r=>
@@ -1600,7 +1599,7 @@ function renderFuel(){
   $('fuel-list').innerHTML=[...FUEL].sort((a,b)=>new Date(b.dt)-new Date(a.dt)).slice(0,8).map(f=>{
     const pv=prevFuel(f.p,f.o),kml=pv?(f.o-pv.o)/f.lit:null;
     return `<div class="row hrow" data-k="fuel" data-id="${f.id}">${f.img?`<img class="thumb" src="${f.img}">`:`<span class="tag">${f.p}</span>`}
-      <div class="row-m"><div class="row-t">${f.img?f.p+'<span class="gp"></span>':''}${f1(f.lit)} L<span class="gp"></span>${FTYPE[f.ft].n}</div>
+      <div class="row-m"><div class="row-t">${f.img?f.p+'<span class="gp"></span>':''}${f1(f.lit)} L<span class="gp"></span>${ftOf(f.ft).n}</div>
         <div class="row-s">${fmtD(f.dt)}<span class="gp"></span>${fN(f.o)} km${kml?`<span class="gp"></span>${f1(kml)} km/L`:'<span class="gp"></span>ຈຸດເລີ່ມຕົ້ນ'}${f.drv?'<span class="gp"></span>'+f.drv:''}</div></div>
       <div class="row-r">${fN(f.amt)}<small>ກີບ</small></div></div>`}).join('')
    ||'<div class="empty">ຍັງບໍ່ມີຂໍ້ມູນ</div>';wireRows('fuel-list')}
@@ -1809,29 +1808,30 @@ function renderHist(){
     k==='h-trip'?`${svg('car')}<span>${tr.length} ເທື່ອ</span><span class="gp"></span><span>ໄລຍະລວມ <b>${fN(km)}</b> km</span>`
     :k==='h-fuel'?`${svg('fuel')}<span>${fu.length} ເທື່ອ</span><span class="gp"></span><span>ລວມ <b>${fN(famt)}</b> ກີບ</span><span class="gp"></span><span><b>${fN(flit)}</b> ລິດ</span>`
     :`${svg('wrench')}<span>${mt.length} ເທື່ອ</span><span class="gp"></span><span>ລວມ <b>${fN(mamt)}</b> ກີບ</span>`}</div>`;
-  $('hl-trip').innerHTML=tr.length?tr.map(t=>`
+  const draw=(box,arr,fn)=>{ try{
+      $(box).innerHTML=arr.length?arr.map(fn).join(''):'<div class="empty">ບໍ່ພົບຂໍ້ມູນ</div>';
+    }catch(e){ console.error('[hist]',box,e);
+      $(box).innerHTML='<div class="empty">ສະແດງລາຍການນີ້ບໍ່ໄດ້ ຂໍ້ມູນບາງແຖວອາດບໍ່ຄົບ<br><span style="font-size:11px">'+String(e.message||e)+'</span></div>' } };
+  draw('hl-trip',tr,t=>`
     <div class="row hrow" data-k="trip" data-id="${t.id}"><span class="tag">${t.p}</span>
       <div class="row-m"><div class="row-t">${t.dest}</div>
         <div class="row-s">${t.drv}<span class="gp"></span>${t.dep}<span class="gp"></span>${fmtDT(t.dt)}</div></div>
       <div class="row-r">${t.i?fN(t.i-t.o)+' km':'—'}
-        <small style="color:${t.dtIn?'var(--ok)':'var(--dan)'}">${t.dtIn?'ກັບແລ້ວ':'ຍັງບໍ່ກັບ'}</small></div></div>`).join('')
-    :'<div class="empty">ບໍ່ພົບຂໍ້ມູນ</div>';
-  $('hl-fuel').innerHTML=fu.length?fu.map(f=>{
+        <small style="color:${t.dtIn?'var(--ok)':'var(--dan)'}">${t.dtIn?'ກັບແລ້ວ':'ຍັງບໍ່ກັບ'}</small></div></div>`);
+  draw('hl-fuel',fu,f=>{
     const pv=prevFuel(f.p,f.o),kml=pv?(f.o-pv.o)/f.lit:null;
     return `<div class="row hrow" data-k="fuel" data-id="${f.id}">
-      ${f.img?`<img class="thumb" src="${f.img}">`:`<span class="tag" style="background:${FTYPE[f.ft].c}1a;color:${FTYPE[f.ft].c}">${f.p}</span>`}
-      <div class="row-m"><div class="row-t">${f.img?f.p+'<span class="gp"></span>':''}${f1(f.lit)} L<span class="gp"></span>${FTYPE[f.ft].n}</div>
+      ${f.img?`<img class="thumb" src="${f.img}">`:`<span class="tag" style="background:${ftOf(f.ft).c}1a;color:${ftOf(f.ft).c}">${f.p}</span>`}
+      <div class="row-m"><div class="row-t">${f.img?f.p+'<span class="gp"></span>':''}${f1(f.lit)} L<span class="gp"></span>${ftOf(f.ft).n}</div>
         <div class="row-s">${fmtDT(f.dt)}<span class="gp"></span>${fN(f.o)} km${kml?`<span class="gp"></span>${f1(kml)} km/L`:''}${f.drv?'<span class="gp"></span>'+f.drv:''}</div></div>
-      <div class="row-r">${fN(f.amt)}<small>ກີບ</small></div></div>`}).join('')
-    :'<div class="empty">ບໍ່ພົບຂໍ້ມູນ</div>';
-  $('hl-maint').innerHTML=mt.length?mt.map(m=>`
+      <div class="row-r">${fN(f.amt)}<small>ກີບ</small></div></div>`});
+  draw('hl-maint',mt,m=>`
     <div class="row hrow" data-k="maint" data-id="${m.id}">
       ${m.img?`<img class="thumb" src="${m.img}">`:`<span class="tag" style="background:var(--warn-dim);color:var(--warn)">${m.p}</span>`}
-      <div class="row-m"><div class="row-t">${m.items.length?m.items.map(i=>IT[i].n).join(', '):(m.note||'ລໍຖ້າກວດສະພາບ')}</div>
+      <div class="row-m"><div class="row-t">${m.items.length?m.items.map(i=>itOf(i).n).join(', '):(m.note||'ລໍຖ້າກວດສະພາບ')}</div>
         <div class="row-s">${m.shop}<span class="gp"></span>${fmtD(m.dt)}${m.dout?` → ${fmtD(m.dout)}`:''}${m.drv?'<span class="gp"></span>'+m.drv:''}</div></div>
       <div class="row-r">${m.cost?fN(m.cost):'—'}
-        <small style="color:${m.dout?'var(--ok)':'var(--warn)'}">${m.dout?'ສຳເລັດ':'ກຳລັງສ້ອມ'}</small></div></div>`).join('')
-    :'<div class="empty">ບໍ່ພົບຂໍ້ມູນ</div>';
+        <small style="color:${m.dout?'var(--ok)':'var(--warn)'}">${m.dout?'ສຳເລັດ':'ກຳລັງສ້ອມ'}</small></div></div>`);
   ['hl-trip','hl-fuel','hl-maint'].forEach(c=>$(c).querySelectorAll('.hrow')
     .forEach(r=>r.onclick=()=>openDetail(r.dataset.k,r.dataset.id)));
 }
@@ -2017,7 +2017,7 @@ function openDetail(k,id,ro){
      ${t.i?`<div class="hsum" style="margin-top:12px">${svg('road')}<span>ໄລຍະທາງ <b>${fN(t.i-t.o)}</b> km<span class="gp"></span>ໃຊ້ເວລາ ${((new Date(t.dtIn)-new Date(t.dt))/36e5).toFixed(1)} ຊມ</span></div>`:''}`}
   if(k==='fuel'){const f=FUEL.find(x=>x.id==id),pv=prevFuel(f.p,f.o);title='ລາຍລະອຽດການຕື່ມນ້ຳມັນ';
     body=`<div style="font-size:14px;font-weight:700;margin-bottom:12px">${vic(f.p)} ${full(f.p)}</div>
-     <div class="dgrid">${cell('ວັນ-ເວລາ',fmtDT(f.dt))}${cell('ປະເພດ',FTYPE[f.ft].n)}
+     <div class="dgrid">${cell('ວັນ-ເວລາ',fmtDT(f.dt))}${cell('ປະເພດ',ftOf(f.ft).n)}
       ${cell('ເລກໄມ',fN(f.o)+' km')}${cell('ຈຳນວນລິດ',f1(f.lit)+' L')}
       ${cell('ຈຳນວນເງິນ',fN(f.amt)+' ກີບ')}${cell('ລາຄາ/ລິດ',fN(f.amt/f.lit)+' ກີບ')}
       ${cell('ຜູ້ໄປຕື່ມ',av(f.drv,26)+(f.drv||'—'))}</div>
@@ -2318,9 +2318,7 @@ $('pin-ok').onclick=tryPin;
 $('pin-x').onclick=()=>{$('ov-pin').classList.remove('on');PINNEXT=null};
 $('pin-in').onkeydown=e=>{if(e.key==='Enter')tryPin()};
 $('sb-lock').onclick=()=>lockAgain();
-document.addEventListener('visibilitychange',()=>{if(document.hidden)lockAgain(true)});
-['click','keydown','touchstart'].forEach(ev=>
-  document.addEventListener(ev,()=>{if(UNLOCKED)resetIdle()},{passive:true}));
+/* ບໍ່ລັອກຕອນພັກໜ້າຈໍ ຫຼື ສະຫຼັບແອັບ — ລັອກແຕ່ຕອນອອກຈາກແຖບທີ່ລັອກ ແລະ ຕອນໂຫຼດໃໝ່ */
 $('burger').onclick=()=>document.body.classList.toggle('open');
 $('mask').onclick=()=>document.body.classList.remove('open');
 $('lb').onclick=()=>$('lb').classList.remove('on');
